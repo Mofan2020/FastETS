@@ -328,7 +328,7 @@ class FastETSApi(HandwriteMixin):
         self._changyan_started_at = time.time()
         try:
             window = webview.create_window(
-                "畅言登录 · FastETS",
+                "畅言登录 · oh?",
                 url=CHANGYAN_LOGIN_URL,
                 width=980,
                 height=760,
@@ -547,7 +547,7 @@ class FastETSApi(HandwriteMixin):
     def test_tts(self, text: str = "") -> Dict[str, Any]:
         """Synthesize a short sample and hand the audio back to the browser."""
         settings = config.load_settings()
-        content = text or "Hello, this is a test of the FastETS speech engine."
+        content = text or "Hello, this is a test of the oh? speech engine."
         try:
             provider = build_provider(settings, logger=self._log)
             voice_id = resolve_voice_id(settings, provider)

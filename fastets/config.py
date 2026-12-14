@@ -1,4 +1,4 @@
-"""Filesystem layout and persisted settings for FastETS."""
+"""Filesystem layout and persisted settings for oh?."""
 
 from __future__ import annotations
 
@@ -37,13 +37,13 @@ ETS_ZIP_FOOTER_SIZE = 336
 ETS_EVALUATE_RESOURCE_ID = "55"
 
 # Disclaimer ----------------------------------------------------------------
-DISCLAIMER_VERSION = "1"
-DISCLAIMER_TEXT = """FastETS 免责声明 / Disclaimer
+DISCLAIMER_VERSION = "2"
+DISCLAIMER_TEXT = """oh? 免责声明 / Disclaimer
 
 本软件仅供学习、研究与技术原理探究使用。
 
 1. 仅用于学习原理
-   FastETS 是一个技术研究项目，用于学习 E听说（讯飞）客户端与云端接口的通信
+   oh? 是一个技术研究项目，用于学习 E听说（讯飞）客户端与云端接口的通信
    原理、语音合成流程与自动化编排方法。任何使用者仅可将本软件用于学习原理，
    并须在使用结束后 24 小时内删除本软件及其全部副本（包括源码、编译产物、
    缓存、录制的音频与克隆音色数据）。

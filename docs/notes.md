@@ -42,7 +42,7 @@
 - 没动的：
   - ffmpeg 本体。原有作业链路的音频解码 / 时长 / 音量分析全依赖它；换成 macOS 的 afconvert 会动到已经能工作的作业功能，收益不值得这个风险。
   - Pillow 的 dylib（jpeg/png/freetype 都要用），砍错会导致图片处理失败。
-- 净结果：125 MB → 约 117 MB。新功能（matplotlib + numpy + reportlab + fontTools）本身约 +30 MB，重复的 47 MB 抵消掉了大部分。
+- 净结果：125 MB → 119 MB（打包产物实测）。新功能（matplotlib + numpy + reportlab + fontTools）本身约 +40 MB，重复的 47 MB 抵消掉了大部分。
 
 ### 验证
 

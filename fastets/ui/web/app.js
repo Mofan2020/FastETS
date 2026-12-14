@@ -1,4 +1,4 @@
-/* FastETS front-end (Liquid Glass) */
+/* oh? front-end (Liquid Glass) */
 'use strict';
 
 const $  = (sel, root = document) => root.querySelector(sel);
@@ -154,7 +154,7 @@ async function showCredentialHint() {
   const result = await api('credential_status');
   if (!result.ok) { hint.textContent = '账号与密码不会写进普通配置文件。'; return; }
   hint.textContent = result.stored
-    ? `账号与密码保存在${result.backend}，只有 FastETS 自己能读取。`
+    ? `账号与密码保存在${result.backend}，只有 oh? 自己能读取。`
     : (result.note
       ? `账号与密码保存在${result.backend}，但需要重新登录一次：${result.note}`
       : `账号与密码保存在${result.backend}（尚未保存密码）。`);
