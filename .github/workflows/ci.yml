@@ -58,6 +58,9 @@ jobs:
       - name: Self test
         run: python tests/selftest.py
 
+      - name: Handwriting self test
+        run: python -m tests.handwrite
+
       - name: UI assets present
         run: python -c "import pathlib,sys; p=pathlib.Path('fastets/ui/web'); sys.exit(0 if (p/'index.html').exists() and (p/'app.js').exists() and (p/'style.css').exists() else 1)"
 

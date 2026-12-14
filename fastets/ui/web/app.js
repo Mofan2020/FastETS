@@ -16,7 +16,7 @@ const state = {
 };
 
 const PAGE_TITLES = {
-  account: '账号', homework: '作业', voice: '声音', settings: '设置',
+  account: '账号', homework: '作业', handwrite: '手写', voice: '声音', settings: '设置',
 };
 
 /* ------------------------------------------------------------------ utils */
@@ -802,7 +802,7 @@ async function boot() {
   await loadSamples();
   await loadDeviceCode();
   setInterval(pollEvents, 700);
-  log('FastETS 已就绪');
+  log('oh? 已就绪');
 }
 
 window.addEventListener('pywebviewready', () => {

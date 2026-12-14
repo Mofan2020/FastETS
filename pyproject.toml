@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fastets"
-version = "1.0.0"
-description = "FastETS - automated homework assistant for the iFlytek E听说 (ets100) platform"
+version = "2.0.0"
+description = "oh? - handwriting studio (own handwriting font, paper typesetting) plus the iFlytek E听说 homework assistant"
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT" }
@@ -26,6 +26,10 @@ dependencies = [
     "pywebview>=4.4",
     "pyzipper>=0.3.6",
     "imageio-ffmpeg>=0.4.9",
+    "numpy>=1.26",
+    "matplotlib>=3.8",
+    "reportlab>=4.0",
+    "fonttools>=4.50",
 ]
 
 [project.optional-dependencies]

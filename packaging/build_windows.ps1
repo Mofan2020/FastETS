@@ -18,6 +18,6 @@ if (-not (Test-Path $Venv)) {
 
 $Archive = "FastETS-Windows-x64.zip"
 if (Test-Path $Archive) { Remove-Item $Archive -Force }
-Compress-Archive -Path "dist\FastETS\*" -DestinationPath $Archive
+Compress-Archive -Path "dist\Oh\*" -DestinationPath $Archive
 
 Write-Host "built: $Archive"

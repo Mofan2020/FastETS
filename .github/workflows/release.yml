@@ -113,11 +113,11 @@ jobs:
           set -euo pipefail
           rm -rf dist-pkg
           mkdir -p dist-pkg
-          if [ -d "dist/FastETS.app" ]; then
-            cp -R "dist/FastETS.app" "dist-pkg/"
-            ( cd dist-pkg && zip -r "${{ matrix.artifact }}.zip" "FastETS.app" -x '*.DS_Store' )
+          if [ -d "dist/Oh.app" ]; then
+            cp -R "dist/Oh.app" "dist-pkg/"
+            ( cd dist-pkg && zip -r "${{ matrix.artifact }}.zip" "Oh.app" -x '*.DS_Store' )
           else
-            ( cd dist && zip -r "../dist-pkg/${{ matrix.artifact }}.zip" "FastETS" )
+            ( cd dist && zip -r "../dist-pkg/${{ matrix.artifact }}.zip" "Oh" )
           fi
           ls -la dist-pkg
 
@@ -128,7 +128,7 @@ jobs:
           $ErrorActionPreference = "Stop"
           if (Test-Path dist-pkg) { Remove-Item -Recurse -Force dist-pkg }
           New-Item -ItemType Directory -Force -Path dist-pkg | Out-Null
-          Compress-Archive -Path dist/FastETS/* -DestinationPath "dist-pkg/${{ matrix.artifact }}.zip"
+          Compress-Archive -Path dist/Oh/* -DestinationPath "dist-pkg/${{ matrix.artifact }}.zip"
           Get-ChildItem dist-pkg | Format-Table Name, Length
 
       - name: Upload artifact
@@ -182,8 +182,8 @@ jobs:
           set -euo pipefail
           rm -rf dist-pkg
           mkdir -p dist-pkg
-          cp -R dist/FastETS.app dist-pkg/
-          ( cd dist-pkg && zip -r "FastETS-macOS-x64.zip" "FastETS.app" -x '*.DS_Store' )
+          cp -R dist/Oh.app dist-pkg/
+          ( cd dist-pkg && zip -r "FastETS-macOS-x64.zip" "Oh.app" -x '*.DS_Store' )
           ls -la dist-pkg
       - uses: actions/upload-artifact@v4
         with:

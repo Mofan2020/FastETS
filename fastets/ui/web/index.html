@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>FastETS</title>
+<title>oh?</title>
 <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -54,16 +54,17 @@
   <!-- ============ 侧边栏 ============ -->
   <aside class="sidebar">
     <div class="brand">
-      <div class="brand-mark">FE</div>
+      <div class="brand-mark">oh</div>
       <div>
-        <div class="brand-name">FastETS</div>
-        <div class="brand-sub">易听说作业助手</div>
+        <div class="brand-name">oh?</div>
+        <div class="brand-sub">作业与手写工作台</div>
       </div>
     </div>
 
     <nav class="nav">
       <button class="nav-item active" data-tab="account"><span class="nav-ico">◍</span><span class="nav-label">账号</span></button>
       <button class="nav-item" data-tab="homework"><span class="nav-ico">▤</span><span class="nav-label">作业</span></button>
+      <button class="nav-item" data-tab="handwrite"><span class="nav-ico">✎</span><span class="nav-label">手写</span></button>
       <button class="nav-item" data-tab="voice"><span class="nav-ico">◐</span><span class="nav-label">声音</span></button>
       <button class="nav-item" data-tab="settings"><span class="nav-ico">⚙</span><span class="nav-label">设置</span></button>
     </nav>
@@ -157,6 +158,158 @@
         <div class="card">
           <h2 class="card-title">作业内容</h2>
           <div id="paper-view" class="paper-view"><p class="empty">解析后在这里显示每个大题的题型与朗读文本</p></div>
+        </div>
+      </section>
+
+      <!-- ---------- 手写 ---------- -->
+      <section class="page" data-page="handwrite">
+        <div class="hw-steps">
+          <button class="hw-step active" data-step="paper"><span>1</span>纸张</button>
+          <button class="hw-step" data-step="write"><span>2</span>写字</button>
+          <button class="hw-step" data-step="layout"><span>3</span>排版</button>
+          <button class="hw-step" data-step="export"><span>4</span>导出</button>
+        </div>
+
+        <!-- 1 · 纸张 -->
+        <div class="hw-panel active" data-panel="paper">
+          <div class="card">
+            <h2 class="card-title">纸张</h2>
+            <p class="card-hint">用手机拍一张空白的作业纸，程序会自己找出横线和格子，换算成毫米。拍的时候尽量正对纸面、把整页拍满，别带太多桌面背景。</p>
+            <div class="grid-3">
+              <label class="field"><span>纸张规格</span>
+                <select id="hw-page-size" class="select">
+                  <option value="210x297">A4 · 210 × 297 mm</option>
+                  <option value="148x210">A5 · 148 × 210 mm</option>
+                  <option value="176x250">B5 · 176 × 250 mm</option>
+                  <option value="185x260">16K · 185 × 260 mm</option>
+                  <option value="216x279">Letter · 216 × 279 mm</option>
+                  <option value="custom">自定义</option>
+                </select>
+              </label>
+              <label class="field"><span>页宽 (mm)</span><input id="hw-page-w" type="number" step="1" min="50" max="600" value="210" /></label>
+              <label class="field"><span>页高 (mm)</span><input id="hw-page-h" type="number" step="1" min="50" max="600" value="297" /></label>
+            </div>
+            <div class="row-actions hw-paper-actions">
+              <label class="btn btn-secondary file-btn">上传纸张照片，自动识别<input id="hw-photo-file" type="file" accept="image/*" hidden /></label>
+              <select id="hw-paper-select" class="select"><option value="">（当前是新纸张）</option></select>
+              <button id="hw-paper-delete" class="btn btn-ghost danger">删除这张纸</button>
+            </div>
+            <p id="hw-paper-status" class="hint"></p>
+            <div class="hw-paper-stage"><canvas id="hw-paper-canvas" width="300" height="420"></canvas></div>
+            <div class="grid-4">
+              <label class="field"><span>首行位置 (mm)</span><input id="hw-first-y" type="number" step="0.5" min="0" value="24" /></label>
+              <label class="field"><span>行距 (mm)</span><input id="hw-pitch" type="number" step="0.1" min="2" value="10" /></label>
+              <label class="field"><span>行数</span><input id="hw-row-count" type="number" step="1" min="1" max="80" value="24" /></label>
+              <label class="field"><span>格子宽 (mm，0 = 只有横线)</span><input id="hw-col-pitch" type="number" step="0.1" min="0" value="0" /></label>
+              <label class="field"><span>列数</span><input id="hw-col-count" type="number" step="1" min="0" max="60" value="0" /></label>
+              <label class="field"><span>左边距 (mm)</span><input id="hw-margin-l" type="number" step="1" min="0" value="16" /></label>
+              <label class="field"><span>右边距 (mm)</span><input id="hw-margin-r" type="number" step="1" min="0" value="16" /></label>
+              <label class="field"><span>名字</span><input id="hw-paper-name" type="text" placeholder="我的作业纸" /></label>
+            </div>
+            <div class="row-actions">
+              <button id="hw-paper-save" class="btn btn-secondary">保存这张纸</button>
+              <button id="hw-to-write" class="btn btn-primary">下一步：写字</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2 · 写字 -->
+        <div class="hw-panel" data-panel="write">
+          <div class="card">
+            <h2 class="card-title">写字</h2>
+            <p class="card-hint">程序只要求你写内容里用得到的字，每个字写几遍，排版时会随机挑一个，整篇就不会每次长得一样。用触控板、鼠标都可以写；有数位板或触屏会顺手很多。</p>
+            <div class="row-actions">
+              <select id="hw-kit-select" class="select"><option value="">（还没有手写库）</option></select>
+              <button id="hw-kit-new" class="btn btn-secondary">新建手写库</button>
+              <button id="hw-kit-del" class="btn btn-ghost danger">删除</button>
+              <button id="hw-kit-export" class="btn btn-ghost">导出备份</button>
+              <label class="btn btn-ghost file-btn">导入备份<input id="hw-kit-import" type="file" accept=".json,application/json" hidden /></label>
+              <button id="hw-font-export" class="btn btn-secondary">导出字体 (.ttf)</button>
+            </div>
+            <div class="hw-charset-row">
+              <textarea id="hw-chars-input" placeholder="把准备写成手写稿的内容贴到这里，程序会算出需要哪些字……"></textarea>
+              <div class="hw-charset-actions">
+                <button id="hw-chars-extract" class="btn btn-primary">提取需要的字</button>
+                <button id="hw-chars-ascii" class="btn btn-secondary">再加上常用字符</button>
+                <p id="hw-chars-status" class="hint">还没有待写的字。</p>
+              </div>
+            </div>
+            <div class="hw-write-grid">
+              <div class="hw-canvas-col">
+                <div class="hw-glyph-stage"><canvas id="hw-glyph-canvas" width="520" height="520"></canvas></div>
+                <div class="row-actions">
+                  <button id="hw-undo" class="btn btn-ghost">撤销一笔</button>
+                  <button id="hw-clear" class="btn btn-ghost">重写这个字</button>
+                  <button id="hw-skip" class="btn btn-ghost">跳过</button>
+                  <button id="hw-done-char" class="btn btn-primary">写好了</button>
+                </div>
+                <p id="hw-write-status" class="hint">先在上面提取要写的字。</p>
+                <div class="hw-write-options">
+                  <label class="field"><span>每个字写几遍</span><input id="hw-variant-count" type="number" min="1" max="6" value="3" /></label>
+                  <label class="field"><span>笔画粗细 <b id="hw-stroke-value">55</b></span><input id="hw-stroke" type="range" min="20" max="110" value="55" /></label>
+                </div>
+              </div>
+              <div class="hw-queue-col">
+                <div id="hw-queue" class="hw-queue"><p class="empty">提取后这里会列出每个要写的字。</p></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3 · 排版 -->
+        <div class="hw-panel" data-panel="layout">
+          <div class="card">
+            <h2 class="card-title">内容</h2>
+            <p class="card-hint">支持 Markdown（# 标题、- 列表、**加粗** 会去掉记号只留字）和公式：行内写 $x^2$，独立成行写 $$E=mc^2$$。公式用印刷体渲染，手写体画不了根号和积分。</p>
+            <textarea id="hw-content" class="hw-content-input" placeholder="# 今天的作业&#10;&#10;你好，世界！这是一段手写稿。&#10;&#10;- 第一点&#10;- 第二点&#10;&#10;$$x=\frac{-b\pm\sqrt{b^{2}-4ac}}{2a}$$"></textarea>
+            <div class="row-actions">
+              <button id="hw-typeset" class="btn btn-primary">排版预览</button>
+              <button id="hw-reshuffle" class="btn btn-secondary">换一种手气</button>
+              <span id="hw-typeset-status" class="hint"></span>
+            </div>
+          </div>
+          <div class="hw-layout-grid">
+            <div class="card hw-tuning">
+              <h2 class="card-title">微调</h2>
+              <label class="field"><span>字号 <b id="hw-v-font-scale">96%</b></span><input id="hw-font-scale" type="range" min="55" max="135" value="96" /></label>
+              <label class="field"><span>字距 <b id="hw-v-tracking">0.0</b> mm</span><input id="hw-tracking" type="range" min="-15" max="30" value="0" /></label>
+              <label class="field"><span>整体左右 <b id="hw-v-x">0</b> mm</span><input id="hw-x-offset" type="range" min="-30" max="50" value="0" /></label>
+              <label class="field"><span>整体上下 <b id="hw-v-y">0</b> mm</span><input id="hw-y-offset" type="range" min="-30" max="30" value="0" /></label>
+              <label class="field"><span>抖动 <b id="hw-v-jitter">0.14</b> mm</span><input id="hw-jitter" type="range" min="0" max="60" value="14" /></label>
+              <label class="field"><span>倾斜 <b id="hw-v-rot">1.1</b>°</span><input id="hw-rotation" type="range" min="0" max="40" value="11" /></label>
+              <label class="field"><span>对齐</span>
+                <select id="hw-align" class="select">
+                  <option value="left">左对齐</option>
+                  <option value="center">居中</option>
+                  <option value="justify">两端对齐</option>
+                </select>
+              </label>
+              <p class="card-hint hw-tuning-hint">预览是缩小渲染的，导出 PDF 的时候是矢量笔画，打印出来比屏幕上清楚。</p>
+            </div>
+            <div class="hw-preview-col">
+              <div id="hw-pages" class="hw-pages"><p class="empty">还没有排版结果。写完内容后点「排版预览」。</p></div>
+              <p id="hw-pages-note" class="hint"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 · 导出 -->
+        <div class="hw-panel" data-panel="export">
+          <div class="card">
+            <h2 class="card-title">导出</h2>
+            <p class="card-hint">PDF 里的字是矢量笔画，放大打印也清楚。默认输出白纸，直接打在你自己的作业纸上就行。</p>
+            <label class="check"><input id="hw-show-rules" type="checkbox" /> <span>PDF 里也画出行线（打印到普通白纸时用）</span></label>
+            <label class="check"><input id="hw-show-photo" type="checkbox" /> <span>用上传的纸张照片做底图</span></label>
+            <div class="row-actions">
+              <button id="hw-export-pdf" class="btn btn-primary">保存 PDF</button>
+              <button id="hw-print" class="btn btn-secondary">打印</button>
+            </div>
+            <p id="hw-export-status" class="hint"></p>
+            <div class="row-actions">
+              <button id="hw-open-pdf" class="btn btn-ghost hidden">打开 PDF</button>
+              <button id="hw-reveal-pdf" class="btn btn-ghost hidden">在文件夹中显示</button>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -361,5 +514,6 @@
 </div>
 
 <script src="app.js"></script>
+<script src="handwrite.js"></script>
 </body>
 </html>

@@ -15,3 +15,10 @@ edge-tts>=6.1
 # Bundles a static ffmpeg binary for macOS + Windows so users do not have to
 # install ffmpeg themselves. Safe to drop if you provide your own ffmpeg.
 imageio-ffmpeg>=0.4.9
+
+# Handwriting studio: paper photo analysis, formula rendering, PDF output and
+# the TrueType font export.
+numpy>=1.26
+matplotlib>=3.8
+reportlab>=4.0
+fonttools>=4.50

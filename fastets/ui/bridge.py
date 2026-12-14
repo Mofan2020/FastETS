@@ -20,6 +20,7 @@ from ..core import completer as completer_mod
 from ..core.completer import CancelledError
 from ..core.ets_api import EtsApiError
 from ..core.session import Session
+from ..handwrite.api import HandwriteMixin
 from ..jobs.runner import JobRunner
 from ..voice import ProviderError, build_provider, resolve_voice_id
 
@@ -93,7 +94,7 @@ def _friendly_credential_note(note: str) -> str:
     return text
 
 
-class FastETSApi:
+class FastETSApi(HandwriteMixin):
     """API object exposed to the web view."""
 
     def __init__(self, logger=None, window=None) -> None:

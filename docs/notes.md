@@ -1,0 +1,58 @@
+# oh? 开发笔记
+
+## 2026-12-14 · 改名 oh? 并加入手写仿写工作室（2.0.0）
+
+### 改名
+
+- 应用显示名改为 **oh?**：窗口标题、侧栏品牌、`<title>`、`CFBundleDisplayName`。
+- 仓库名、PyPI 包名 `fastets`、数据目录 `~/Library/Application Support/FastETS` 保持不动。改数据目录等于让所有用户丢设置、账号和语音样本；改包名等于让 import 路径全部失效，与「改名」这件事无关。
+- 打包产物 `FastETS.app` → `Oh.app`（文件名不能带问号），bundle id `com.skyc8266.oh`。
+
+### 手写仿写的架构
+
+- 所有数据是 JSON + 毫米坐标，原点左上、y 向下；PDF 写入时才翻转成 bottom-left。
+- 字形坐标空间：UPM 1000，baseline = 0，ascent = 750，descent = -250。采集 canvas 的内边距区域线性映射到这套坐标，前后端只有这一套换算。
+- 采集：逐字，每字最多 6 个变体（默认 3）。队列只包含内容里真正用到的字；Markdown 记号和公式内容不进字表。跳过某个字时排版用系统字体占位。
+- 字体（导出 `.ttf` 用）：`fontTools`。笔画是圆头折线，每个线段生成一个胶囊轮廓、全部顺时针；TrueType 用非零环绕填充，重叠的胶囊自然合并，一笔画成的闭环（口）自然成空心。不需要任何布尔几何。
+- PDF：reportlab，每个（字，变体）生成一个 Form XObject，页面里 `doForm` + 平移/旋转/缩放复用。几千字的 PDF 只有几十 KB。代价是文字不可选中，手写体本来也不指望这个。
+- 预览：Pillow，字形 3 倍超采样后缓存，按变体随机旋转粘贴。预览和 PDF 共用 `typeset.layout` 输出的同一份排版数据，所见即所得。
+- 公式：matplotlib mathtext 离线渲染成 300 DPI PNG，不依赖 TeX。已知坑：
+  - matplotlib 3.11 起 `MathTextParser.parse()` 返回 6 元组 `RasterParse`（ox, oy, w, h, depth, image），旧版是 5 元组。两种都认。
+  - 位图宽高必须用 `image.shape`，不要用返回值里的浮点宽高取整：会差一像素，`putalpha` 报 `images do not match`。
+  - 失败结果**不缓存**：首次 import matplotlib 可能并发建字体缓存而失败一次，缓存住就永远坏。
+- 纸张识别：Pillow + numpy。
+  - 光照校正：把图 resize 到 1/24 再放大回来当背景，`bg - page` 让线条变成正值。
+  - 纸张边界取**亮区的首末行/列**，不是最长连续段。横线会把亮行切成多段，取最长段会裁到页脚空白区，结果一条线都检测不到。修之前 20 行的合成纸能过（底部空白不足 25% 高度时触发全图兜底），12 行就翻车。
+  - 线检测：行/列暗度投影取峰，阈值 `max(6, 峰值 × 0.3)`，相邻 3px 合并，等距校验后按中位间距重建。
+  - 毫米换算依赖用户选的纸张规格：照片里的纸要占满画面（界面有提示），只拍局部时比例会错。
+- HEIC：iPhone 默认格式，Pillow 不支持。`paper.open_image` 在 `Image.open` 失败时用 macOS 自带 `sips` 转 PNG（临时目录，`load()` 进内存后再删）。Windows 没有等价兜底，只能提示「图片读不出来」。
+- 排版：
+  - 贪心断行；中文逐字可断、英文整词不断。行首禁则字符悬挂在行尾（标点不出现在行首），开括号不留行尾。
+  - 每字随机：变体选择（避开和上一个同字同变体）、旋转 ±rot、缩放 1±jitter、位置抖动。种子来自 `options.seed`，同一个 seed 预览和 PDF 完全一致；「换一种手气」就是换 seed。
+  - 内容超出纸张行数时自动续页（复制同一纸张格式），不压缩、不裁剪。
+- 桥：`fastets/handwrite/api.py` 的 `HandwriteMixin` 混进 `FastETSApi`，方法前缀 `hw_`。
+- 无头自检：`--selftest` 不开窗口，在 `FASTETS_HOME` 下依次验 import、公式、排版、PDF，结果写 `selftest.json`、退出码 0/1。`console=False` 的包没有 stdout，所以结果要落文件。
+
+### 打包瘦身
+
+- 原来 ffmpeg 打了两份：spec 的 `datas` 把二进制复制到 `fastets/bin`，同时 `audio.py` 里 `import imageio_ffmpeg` 让 PyInstaller 把带 47 MB 二进制的整个包也收进来。
+  - 处理：spec `excludes` 掉 `imageio_ffmpeg`，保留 `fastets/bin` 那份。`resolve_ffmpeg()` 里 `_bundled_ffmpeg()` 优先级高于 `imageio_ffmpeg`，打包后走的正是 `fastets/bin`。
+- matplotlib 只保留 DejaVu Sans 四款字体（mathtext 默认字体集），砍掉 CM/STIX 字体族、`sample_data/`、`images/`、`stylelib/`，约 -7 MB。
+- 排除 `PyObjCTest`、`numpy.f2py` / `numpy.distutils` / `numpy.array_api`、matplotlib 里非 Agg 的后端。
+- 没动的：
+  - ffmpeg 本体。原有作业链路的音频解码 / 时长 / 音量分析全依赖它；换成 macOS 的 afconvert 会动到已经能工作的作业功能，收益不值得这个风险。
+  - Pillow 的 dylib（jpeg/png/freetype 都要用），砍错会导致图片处理失败。
+- 净结果：125 MB → 约 117 MB。新功能（matplotlib + numpy + reportlab + fontTools）本身约 +30 MB，重复的 47 MB 抵消掉了大部分。
+
+### 验证
+
+- `python -m tests.handwrite`：42 项。覆盖存储、字符提取、纸张分析（横线 / 格子 / HEIC）、排版（行数、禁则、变体稳定性、续页）、公式、PDF、TTF、session。
+- 无头 UI：Playwright 注入 mock bridge 跑真实页面代码，覆盖 tab 切换、四步面板、canvas 真实鼠标画笔画、撤销、变体提交、队列、排版预览、参数滑块、导出，控制台零错误。
+- 打包产物：`FASTETS_HOME=<临时目录> Oh.app/Contents/MacOS/Oh --selftest` 退出码 0。
+
+### 没做 / 已知限制
+
+- 只采集内容里出现的字。没写过的字用系统字体（PDF 里 STSong-Light，预览里 PingFang）占位，排版页会列出缺哪些字。
+- 纸张照片不做透视校正。拍歪时检测出的行线会略粗，行距用中位数所以影响有限，但仍然建议正对拍摄。
+- 公式是印刷体（mathtext），不模仿手写。
+- Windows 版未实测；HEIC 兜底只有 macOS 有 `sips`。

@@ -1,4 +1,9 @@
-"""FastETS desktop application entry point (pywebview)."""
+"""oh? desktop application entry point (pywebview).
+
+oh? is the handwriting studio plus the original FastETS homework assistant.
+The package keeps its ``fastets`` import name so data directories, settings
+and the homework code stay where they are.
+"""
 
 from __future__ import annotations
 
@@ -74,8 +79,62 @@ def start_ui_server(directory: Path) -> tuple[socketserver.TCPServer, int]:
     return server, server.server_address[1]
 
 
+def run_selftest() -> int:
+    """Headless check inside the bundle: imports, formula, layout and PDF.
+
+    ``console=False`` bundles have no stdout on macOS, so the result lands in
+    ``<data dir>/selftest.json`` next to a rendered ``selftest.pdf``.  Exit
+    code is 0 only when every stage worked.
+    """
+
+    import json
+
+    result: dict = {"ok": False, "steps": []}
+    try:
+        from ..handwrite import doc, formula, model, render, typeset
+
+        result["steps"].append("imports")
+        probe = formula.render_formula(r"x^{2}+y^{2}=z^{2}")
+        result["formula"] = {"ok": bool(probe.get("ok")), "w_mm": probe.get("w_mm")}
+        if not probe.get("ok"):
+            raise RuntimeError("公式渲染失败：%s" % probe.get("error"))
+        result["steps"].append("formula")
+
+        blocks = doc.parse_markdown(
+            "# 自检\n\n这是 oh? 的自检页，公式 $a^{2}+b^{2}=c^{2}$，还有一个没采集的字。\n\n- 列表项"
+        )
+        paper = model.blank_paper()
+        layout = typeset.layout(blocks, paper, {}, {})
+        result["pages"] = len(layout["pages"])
+        result["chars"] = layout["stats"]["chars"]
+        result["missing"] = layout["missing"]
+        result["steps"].append("typeset")
+
+        out = config.data_dir() / "selftest.pdf"
+        info = render.render_pdf(layout, paper, {}, str(out))
+        result["pdf"] = info
+        result["steps"].append("pdf")
+
+        payload = out.read_bytes()
+        if b"%PDF" not in payload[:16]:
+            raise RuntimeError("导出的文件不是 PDF")
+        result["ok"] = True
+    except Exception as exc:  # noqa: BLE001 - selftest reports whatever broke
+        result["error"] = repr(exc)
+    try:
+        (config.data_dir() / "selftest.json").write_text(
+            json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8"
+        )
+    except OSError:
+        pass
+    return 0 if result["ok"] else 1
+
+
 def main(argv: Optional[list] = None) -> int:
     argv = list(argv if argv is not None else sys.argv[1:])
+
+    if "--selftest" in argv:
+        return run_selftest()
 
     if "--reset-disclaimer" in argv:
         config.reset_disclaimer()
@@ -83,7 +142,7 @@ def main(argv: Optional[list] = None) -> int:
         return 0
 
     logger = setup_logging()
-    logger.info("FastETS starting, data dir: %s", config.data_dir())
+    logger.info("oh? starting, data dir: %s", config.data_dir())
 
     web_dir = Path(__file__).parent / "web"
     if not web_dir.exists():
@@ -96,7 +155,7 @@ def main(argv: Optional[list] = None) -> int:
 
     api = FastETSApi(logger=logger)
     window = webview.create_window(
-        "FastETS · 易听说作业助手",
+        "oh? · 作业与手写工作台",
         url=url,
         js_api=api,
         width=1180,

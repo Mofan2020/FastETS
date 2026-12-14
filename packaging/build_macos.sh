@@ -24,10 +24,10 @@ pip install -r requirements.txt pyinstaller
 pyinstaller --noconfirm --clean packaging/FastETS.spec
 
 cd "${ROOT}/dist"
-if [ -d "FastETS.app" ]; then
-  zip -r "../FastETS-macOS-${ARCH}.zip" "FastETS.app" -x '*.DS_Store'
+if [ -d "Oh.app" ]; then
+  zip -r "../FastETS-macOS-${ARCH}.zip" "Oh.app" -x '*.DS_Store'
 else
-  zip -r "../FastETS-macOS-${ARCH}.zip" "FastETS"
+  zip -r "../FastETS-macOS-${ARCH}.zip" "Oh"
 fi
 
 echo "built: dist/FastETS-macOS-${ARCH}.zip"
