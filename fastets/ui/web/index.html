@@ -217,7 +217,7 @@
         <div class="hw-panel" data-panel="write">
           <div class="card">
             <h2 class="card-title">写字</h2>
-            <p class="card-hint">程序只要求你写内容里用得到的字，每个字写几遍，排版时会随机挑一个，整篇就不会每次长得一样。用触控板、鼠标都可以写；有数位板或触屏会顺手很多。</p>
+            <p class="card-hint">程序只要求你写内容里用得到的字，每个字写一遍就够，排版时程序会自动加轻微变化。没写过的字会按你的笔迹自动生成。用触控板、鼠标都可以写；有数位板或触屏会顺手很多。</p>
             <div class="row-actions">
               <select id="hw-kit-select" class="select"><option value="">（还没有手写库）</option></select>
               <button id="hw-kit-new" class="btn btn-secondary">新建手写库</button>
@@ -245,7 +245,6 @@
                 </div>
                 <p id="hw-write-status" class="hint">先在上面提取要写的字。</p>
                 <div class="hw-write-options">
-                  <label class="field"><span>每个字写几遍</span><input id="hw-variant-count" type="number" min="1" max="6" value="3" /></label>
                   <label class="field"><span>笔画粗细 <b id="hw-stroke-value">55</b></span><input id="hw-stroke" type="range" min="20" max="110" value="55" /></label>
                 </div>
               </div>
@@ -271,7 +270,7 @@
           <div class="hw-layout-grid">
             <div class="card hw-tuning">
               <h2 class="card-title">微调</h2>
-              <label class="field"><span>字号 <b id="hw-v-font-scale">96%</b></span><input id="hw-font-scale" type="range" min="55" max="135" value="96" /></label>
+              <label class="field"><span>字号 <b id="hw-v-font-scale">84%</b></span><input id="hw-font-scale" type="range" min="55" max="135" value="84" /></label>
               <label class="field"><span>字距 <b id="hw-v-tracking">0.0</b> mm</span><input id="hw-tracking" type="range" min="-15" max="30" value="0" /></label>
               <label class="field"><span>整体左右 <b id="hw-v-x">0</b> mm</span><input id="hw-x-offset" type="range" min="-30" max="50" value="0" /></label>
               <label class="field"><span>整体上下 <b id="hw-v-y">0</b> mm</span><input id="hw-y-offset" type="range" min="-30" max="30" value="0" /></label>

@@ -239,6 +239,45 @@ def main() -> int:
                     bad_starts.append(left["char"])
         check("行首不出现标点", not bad_starts, str(bad_starts))
 
+        # -- synthesis of unwritten characters ---------------------------
+        print("\n--- synthesis ---")
+        small = api.hw_create_kit("合成测试", 55)
+        small_id = small["kit"]["id"]
+        api.hw_save_glyph(small_id, "你", [fake_glyph(1001)])
+        api.hw_save_glyph(small_id, "好", [fake_glyph(1002)])
+        synth_layout = typeset.layout(
+            doc.parse_markdown("你好，陌生的字。"), blank, model.glyph_map(small_id), {"seed": 2}
+        )
+        generated = synth_layout.get("generated") or []
+        check("未写过的字自动合成", len(generated) >= 3, "".join(generated))
+        check("合成后没有缺字", synth_layout.get("missing") == [], str(synth_layout.get("missing")))
+        synth_chars = synth_layout.get("synth_chars") or {}
+        check(
+            "合成字形有笔画且带标记",
+            all(v and v[0].get("strokes") and v[0].get("synth") for v in synth_chars.values()),
+            str(len(synth_chars)),
+        )
+        check(
+            "排版带 wobble 桶",
+            all(
+                isinstance(item.get("wob"), int)
+                for item in layout["pages"][0]["items"]
+                if item.get("kind") == "char"
+            ),
+        )
+        from fastets.handwrite import render as render_mod
+
+        probe_pts = [[100.0, 100.0], [500.0, 400.0], [800.0, 700.0]]
+        check(
+            "wobble 桶 0 保持原样",
+            render_mod.wobble_points(probe_pts, 0) == [(100.0, 100.0), (500.0, 400.0), (800.0, 700.0)],
+        )
+        check(
+            "wobble 同桶稳定、不同桶不同",
+            render_mod.wobble_points(probe_pts, 3) == render_mod.wobble_points(probe_pts, 3)
+            and render_mod.wobble_points(probe_pts, 3) != render_mod.wobble_points(probe_pts, 4),
+        )
+
         # -- formulas ---------------------------------------------------
         print("\n--- formula ---")
         probe = formula.render_formula("x^{2}+y^{2}=z^{2}", font_pt=12)

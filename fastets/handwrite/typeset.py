@@ -36,7 +36,7 @@ NO_LINE_START = set("，。、；：？！）】》」』”’…—·%,.;:?!)]
 NO_LINE_END = set("（【《「『“‘([{<")
 
 DEFAULT_OPTIONS: Dict[str, Any] = {
-    "font_scale": 1.0,
+    "font_scale": 0.84,
     "tracking_mm": 0.0,
     "x_offset_mm": 0.0,
     "y_offset_mm": 0.0,
@@ -276,7 +276,38 @@ def layout(
     missing: List[str] = []
     seen_missing = set()
     formula_errors: List[str] = []
-    stats = {"chars": 0, "lines": 0, "formulas": 0}
+    stats = {"chars": 0, "lines": 0, "formulas": 0, "synthesized": 0}
+
+    # Characters the kit has never seen are synthesized before layout starts:
+    # structure from the system font, proportions and slant from the hand.
+    # Everything downstream then treats them like recorded glyphs.
+    generated: List[str] = []
+    synth_chars: Dict[str, List[Dict[str, Any]]] = {}
+    chars = dict(chars or {})
+    needed: List[str] = []
+    seen_needed = set()
+    for block in blocks:
+        for span in block.spans:
+            if span.kind == "text":
+                for ch in span.text:
+                    if ch.strip() and ch not in seen_needed:
+                        seen_needed.add(ch)
+                        needed.append(ch)
+    absent = [ch for ch in needed if not chars.get(ch)]
+    if absent:
+        try:
+            from . import synth as synth_mod
+
+            style = synth_mod.learn_style(chars)
+            for ch in absent:
+                glyph = synth_mod.synthesize(ch, style)
+                if glyph:
+                    chars[ch] = [glyph]
+                    generated.append(ch)
+                    synth_chars[ch] = [glyph]
+        except Exception:  # noqa: BLE001 - synthesis must never block layout
+            pass
+    stats["synthesized"] = len(generated)
 
     formula_pt = max(7.0, em_mm / 25.4 * 72.0 * 0.95)
 
@@ -358,6 +389,9 @@ def layout(
                             "rot": round(rot, 3),
                             "sx": round(scale_jitter, 4),
                             "sy": round(scale_jitter, 4),
+                            # 0 sits still, 1..7 are elastic warps of the
+                            # strokes themselves (see render.wobble_points)
+                            "wob": rng.randrange(8),
                         }
                     )
                     stats["chars"] += 1
@@ -515,6 +549,10 @@ def layout(
     return {
         "pages": pages.pages,
         "missing": missing,
+        "generated": generated,
+        # only the synthesized glyphs, so callers can render them without
+        # carrying the whole kit around; the full map stays on disk
+        "synth_chars": synth_chars,
         "formula_errors": formula_errors,
         "stats": stats,
         "options": opts,

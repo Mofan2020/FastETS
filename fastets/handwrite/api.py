@@ -355,6 +355,17 @@ class HandwriteMixin:
         chars = self._hw_chars(kit_id)
         return typeset.layout(blocks, paper or {}, chars, options or {})
 
+    def _hw_render_chars(
+        self, kit_id: str, result: Dict[str, Any]
+    ) -> Dict[str, List[Dict]]:
+        """The kit's glyphs plus anything layout synthesized along the way."""
+
+        chars = dict(self._hw_chars(kit_id))
+        synth_chars = result.get("synth_chars")
+        if isinstance(synth_chars, dict):
+            chars.update(synth_chars)
+        return chars
+
     def hw_typeset(
         self,
         content: str,
@@ -367,7 +378,7 @@ class HandwriteMixin:
         self._hw_warm()
         try:
             result = self._hw_layout(content, paper, kit_id, options or {})
-            chars = self._hw_chars(kit_id)
+            chars = self._hw_render_chars(kit_id, result)
             previews = render.render_preview(
                 result,
                 paper or {},
@@ -401,7 +412,7 @@ class HandwriteMixin:
         self._hw_warm()
         try:
             result = self._hw_layout(content, paper, kit_id, options or {})
-            chars = self._hw_chars(kit_id)
+            chars = self._hw_render_chars(kit_id, result)
             out_dir = model.root() / "out"
             stamp = time.strftime("%Y%m%d-%H%M%S")
             path = out_dir / ("oh-handwriting-%s.pdf" % stamp)

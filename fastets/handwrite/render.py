@@ -49,15 +49,52 @@ SS = 3  # supersampling factor for glyph rendering
 
 _glyph_cache: Dict[Tuple, Image.Image] = {}
 
+# Elastic warp buckets.  The typesetter stamps each character instance with a
+# bucket 0..7; 0 is the untouched glyph, the rest are deterministic
+# low-frequency warps of the strokes.  Bucketing keeps the PDF forms reusable:
+# one form per (glyph, variant, bucket) instead of one per occurrence.
+WOB_BUCKETS = 8
+WOB_AMP_UPM = 17.0
 
-def _glyph_image(char: str, variant: Dict[str, Any], em_px: float, stroke_upm: float) -> Image.Image:
+
+def wobble_points(points: List[Any], bucket: int) -> List[Tuple[float, float]]:
+    """Warp one glyph instance slightly without changing what it says.
+
+    Two sine fields over the em square: a horizontal one driven by height and
+    a vertical one driven by width.  Amplitude is under 1.8% of the em square,
+    small enough that strokes stay straight-looking, large enough that two
+    copies of the same character are never quite the same shape.
+    """
+
+    out: List[Tuple[float, float]] = []
+    if not bucket:
+        for p in points:
+            if isinstance(p, (list, tuple)) and len(p) >= 2:
+                out.append((float(p[0]), float(p[1])))
+        return out
+    phase_x = (bucket * 2.399963) % 6.2831853
+    phase_y = (bucket * 4.132) % 6.2831853
+    for p in points:
+        if not (isinstance(p, (list, tuple)) and len(p) >= 2):
+            continue
+        x = float(p[0])
+        y = float(p[1])
+        dx = WOB_AMP_UPM * math.sin(y / UPM * 5.2 + phase_x)
+        dy = WOB_AMP_UPM * math.sin(x / UPM * 4.4 + phase_y)
+        out.append((x + dx, y + dy))
+    return out
+
+
+def _glyph_image(
+    char: str, variant: Dict[str, Any], em_px: float, stroke_upm: float, wob: int = 0
+) -> Image.Image:
     """Render one glyph variant on a transparent canvas.
 
     The canvas is ``1.4 em`` wide and ``1.0 em`` tall; the glyph origin
     (x=0, baseline) sits at ``origin_x`` / ``baseline`` inside it.
     """
 
-    key = (char, id(variant), round(em_px, 2), round(stroke_upm, 1))
+    key = (char, id(variant), round(em_px, 2), round(stroke_upm, 1), wob)
     cached = _glyph_cache.get(key)
     if cached is not None:
         return cached
@@ -71,14 +108,13 @@ def _glyph_image(char: str, variant: Dict[str, Any], em_px: float, stroke_upm: f
 
     img = Image.new("L", (w, h), 0)
     draw = ImageDraw.Draw(img)
-    for points in variant.get("strokes") or []:
+    for stroke in variant.get("strokes") or []:
         pts = [
             (
-                origin_x + float(p[0]) / UPM * em * SS,
-                baseline - float(p[1]) / UPM * em * SS,
+                origin_x + px / UPM * em * SS,
+                baseline - py / UPM * em * SS,
             )
-            for p in points
-            if isinstance(p, (list, tuple)) and len(p) >= 2
+            for px, py in wobble_points(stroke, wob)
         ]
         if not pts:
             continue
@@ -187,7 +223,9 @@ def render_preview(
                     continue
                 variant_index = min(int(item.get("variant") or 0), len(variants) - 1)
                 em_px = float(item.get("em") or 5.0) * px_per_mm
-                glyph = _glyph_image(char, variants[variant_index], em_px, float(stroke))
+                glyph = _glyph_image(
+                    char, variants[variant_index], em_px, float(stroke), int(item.get("wob") or 0)
+                )
                 x = float(item["x"]) * px_per_mm
                 y = float(item["y"]) * px_per_mm
                 origin_x = em_px * 0.2
@@ -308,14 +346,14 @@ def render_pdf(
     c.setTitle("oh? 手写稿")
     c.setCreator("oh?")
 
-    form_names: Dict[Tuple[str, int], str] = {}
+    form_names: Dict[Tuple[str, int, int], str] = {}
     counter = {"n": 0}
 
-    def glyph_form(char: str, variant_index: int) -> Optional[str]:
+    def glyph_form(char: str, variant_index: int, wob: int = 0) -> Optional[str]:
         variants = chars.get(char) or []
         if not variants:
             return None
-        key = (char, min(variant_index, len(variants) - 1))
+        key = (char, min(variant_index, len(variants) - 1), wob)
         name = form_names.get(key)
         if name:
             return name
@@ -327,24 +365,27 @@ def render_pdf(
         c.setLineWidth(float(stroke))
         c.setLineCap(1)
         c.setLineJoin(1)
+        # One path for all strokes of the glyph: skeleton-derived glyphs have
+        # hundreds of tiny segments and a separate drawPath per stroke would
+        # make the PDF slow to write and needlessly large.
+        path = c.beginPath()
+        singles: List[Tuple[float, float]] = []
         for stroke_pts in variant.get("strokes") or []:
             pts = [
-                (float(p[0]) + 250.0, float(p[1]) + 250.0)
-                for p in stroke_pts
-                if isinstance(p, (list, tuple)) and len(p) >= 2
+                (px + 250.0, py + 250.0)
+                for px, py in wobble_points(stroke_pts, wob)
             ]
             if not pts:
                 continue
             if len(pts) == 1:
-                x, y = pts[0]
-                r = float(stroke) / 2.0
-                c.circle(x, y, r, stroke=0, fill=1)
+                singles.append(pts[0])
                 continue
-            path = c.beginPath()
             path.moveTo(pts[0][0], pts[0][1])
             for x, y in pts[1:]:
                 path.lineTo(x, y)
-            c.drawPath(path, stroke=1, fill=0)
+        c.drawPath(path, stroke=1, fill=0)
+        for x, y in singles:
+            c.circle(x, y, float(stroke) / 2.0, stroke=0, fill=1)
         c.endForm()
         form_names[key] = name
         return name
@@ -403,7 +444,7 @@ def render_pdf(
                     c.drawString(x, baseline, char)
                     continue
                 variant_index = int(item.get("variant") or 0)
-                form = glyph_form(char, variant_index)
+                form = glyph_form(char, variant_index, int(item.get("wob") or 0))
                 if form is None:
                     continue
                 advance = (variants[min(variant_index, len(variants) - 1)].get("advance") or UPM)

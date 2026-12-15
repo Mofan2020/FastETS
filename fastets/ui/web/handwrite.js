@@ -35,7 +35,7 @@ const HW = {
   // 采集状态
   queue: [], // [{char, done, skipped}]
   cur: 0,
-  variantTarget: 3,
+  variantTarget: 1,
   stroke: 55,
   variants: [], // 已写好的变体（UPM 坐标）
   strokes: [], // 当前这一遍的笔画
@@ -472,9 +472,9 @@ function renderQueue() {
     if (index === HW.cur) cell.classList.add('current');
     cell.textContent = item.char;
     cell.title = item.done
-      ? `已写 ${item.variants || HW.variantTarget} 遍（点击重写）`
+      ? '已写完（点击重写）'
       : item.skipped
-        ? '已跳过（排版时用系统字体代替）'
+        ? '已跳过（排版时按你的笔迹自动生成）'
         : '点击切换到这一个字';
     cell.addEventListener('click', () => switchChar(index));
     wrap.appendChild(cell);
@@ -484,7 +484,7 @@ function renderQueue() {
 
 function switchChar(index) {
   if (index === HW.cur) return;
-  if (HW.variants.length) {
+  if (HW.strokes.length) {
     // keep what was already written instead of throwing it away
     commitChar(true);
   }
@@ -514,9 +514,7 @@ function updateWriteStatus() {
     hwSetStatus(`还剩 ${pending.length} 个字没写，点右边的字继续。`);
     return;
   }
-  hwSetStatus(
-    `正在写「${item.char}」 · 第 ${HW.variants.length + 1}/${HW.variantTarget} 遍 · 还剩 ${pending.length} 个字`
-  );
+  hwSetStatus(`正在写「${item.char}」 · 还剩 ${pending.length} 个字 · 写一遍就够`);
 }
 
 async function ensureKit() {
@@ -657,18 +655,8 @@ function finishVariant() {
     toast('先写一遍这个字。');
     return;
   }
-  HW.variants.push(HW.strokes);
-  HW.strokes = [];
-  HW.drawing = null;
-  renderGlyphCanvas();
-  if (HW.variants.length >= HW.variantTarget) {
-    commitChar(false);
-  } else {
-    updateWriteStatus();
-    hwSetStatus(
-      `「${currentItem().char}」还差 ${HW.variantTarget - HW.variants.length} 遍（同一字多写几遍，排版时才有变化）`,
-    );
-  }
+  // commitChar collects HW.variants + HW.strokes itself; one pass is enough
+  commitChar(false);
 }
 
 function undoStroke() {
@@ -678,7 +666,7 @@ function undoStroke() {
   } else if (HW.variants.length) {
     HW.variants.pop();
     updateWriteStatus();
-    toast('撤销了上一遍，接着写就好。', 'info');
+    toast('撤销了上一个字，接着写就好。', 'info');
   }
 }
 
@@ -783,7 +771,7 @@ async function exportFont() {
 /* ------------------------------------------------------------------ 排版 */
 
 function readOptionsFromInputs() {
-  HW.options.font_scale = hwNum('#hw-font-scale', 96) / 100;
+  HW.options.font_scale = hwNum('#hw-font-scale', 84) / 100;
   HW.options.tracking_mm = hwNum('#hw-tracking', 0) / 10;
   HW.options.x_offset_mm = hwNum('#hw-x-offset', 0);
   HW.options.y_offset_mm = hwNum('#hw-y-offset', 0);
@@ -838,6 +826,7 @@ async function typeset(manual) {
   $('#hw-typeset-status').textContent =
     `${res.page_count} 页 · ${res.stats.chars} 个字 · ${res.stats.formulas} 个公式`;
   const note = [];
+  if (res.stats && res.stats.synthesized) note.push(`有 ${res.stats.synthesized} 个字没写过，已按你的笔迹自动生成。`);
   if (res.missing_count) note.push(`有 ${res.missing_count} 个字还没写（${res.missing.slice(0, 8).join(' ')}${res.missing_count > 8 ? '…' : ''}），排版里先用系统字体占位。`);
   if ((res.formula_errors || []).length) note.push(`公式没渲染出来：${res.formula_errors.slice(0, 3).join('；')}`);
   if (res.preview_more) note.push(`只预览了前 ${res.preview.length} 页，还有 ${res.preview_more} 页在 PDF 里。`);
@@ -1038,10 +1027,6 @@ function bindHandwritingEvents() {
   $('#hw-font-export').addEventListener('click', exportFont);
   $('#hw-chars-extract').addEventListener('click', extractChars);
   $('#hw-chars-ascii').addEventListener('click', addCommonChars);
-  $('#hw-variant-count').addEventListener('change', () => {
-    HW.variantTarget = Math.max(1, Math.min(6, hwInt('#hw-variant-count', 3)));
-    updateWriteStatus();
-  });
   $('#hw-stroke').addEventListener('input', () => {
     HW.stroke = hwInt('#hw-stroke', 55);
     $('#hw-stroke-value').textContent = String(HW.stroke);
@@ -1051,6 +1036,23 @@ function bindHandwritingEvents() {
   $('#hw-clear').addEventListener('click', clearChar);
   $('#hw-skip').addEventListener('click', skipChar);
   $('#hw-done-char').addEventListener('click', finishVariant);
+  // keyboard: Enter = done, Esc = clear, Backspace (no ink) = undo
+  document.addEventListener('keydown', (event) => {
+    const tag = (event.target && event.target.tagName) || '';
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag)) return;
+    const panel = document.querySelector('.hw-panel[data-panel="write"]');
+    if (!panel || !panel.classList.contains('active')) return;
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      finishVariant();
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      clearChar();
+    } else if (event.key === 'Backspace' && !HW.strokes.length) {
+      event.preventDefault();
+      undoStroke();
+    }
+  });
 
   // glyph canvas pointer drawing
   const canvas = $('#hw-glyph-canvas');
