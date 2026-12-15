@@ -241,22 +241,30 @@ def main() -> int:
 
         # -- synthesis of unwritten characters ---------------------------
         print("\n--- synthesis ---")
-        small = api.hw_create_kit("合成测试", 55)
-        small_id = small["kit"]["id"]
-        api.hw_save_glyph(small_id, "你", [fake_glyph(1001)])
-        api.hw_save_glyph(small_id, "好", [fake_glyph(1002)])
-        synth_layout = typeset.layout(
-            doc.parse_markdown("你好，陌生的字。"), blank, model.glyph_map(small_id), {"seed": 2}
-        )
-        generated = synth_layout.get("generated") or []
-        check("未写过的字自动合成", len(generated) >= 3, "".join(generated))
-        check("合成后没有缺字", synth_layout.get("missing") == [], str(synth_layout.get("missing")))
-        synth_chars = synth_layout.get("synth_chars") or {}
-        check(
-            "合成字形有笔画且带标记",
-            all(v and v[0].get("strokes") and v[0].get("synth") for v in synth_chars.values()),
-            str(len(synth_chars)),
-        )
+        from fastets.handwrite import synth as synth_mod
+
+        if not synth_mod._font_paths():
+            # CI runners without any CJK font cannot rasterise a skeleton;
+            # synthesis degrades to "leave it in missing", which is tested
+            # implicitly by the layout path below.
+            print("[SKIP] 缺字合成：本机没有可用的中文字体")
+        else:
+            small = api.hw_create_kit("合成测试", 55)
+            small_id = small["kit"]["id"]
+            api.hw_save_glyph(small_id, "你", [fake_glyph(1001)])
+            api.hw_save_glyph(small_id, "好", [fake_glyph(1002)])
+            synth_layout = typeset.layout(
+                doc.parse_markdown("你好，陌生的字。"), blank, model.glyph_map(small_id), {"seed": 2}
+            )
+            generated = synth_layout.get("generated") or []
+            check("未写过的字自动合成", len(generated) >= 3, "".join(generated))
+            check("合成后没有缺字", synth_layout.get("missing") == [], str(synth_layout.get("missing")))
+            synth_chars = synth_layout.get("synth_chars") or {}
+            check(
+                "合成字形有笔画且带标记",
+                all(v and v[0].get("strokes") and v[0].get("synth") for v in synth_chars.values()),
+                str(len(synth_chars)),
+            )
         check(
             "排版带 wobble 桶",
             all(
