@@ -1,5 +1,14 @@
 # oh? 开发笔记
 
+## 2026-12-30 · 移除手写仿写工作台
+
+- 移除范围：`fastets/handwrite/`（10 个模块）、`fastets/ui/web/handwrite.js`、`tests/handwrite.py`、界面「手写」页与侧栏入口、`--selftest`，以及 `pyproject.toml` / `requirements.txt` 里的 `numpy`、`matplotlib`、`reportlab`、`fonttools` 依赖。
+- 保留：应用显示名 oh?、打包名 `Oh.app` / `Oh.exe`、bundle id `com.skyc8266.oh`、数据目录与包名 `fastets`、钥匙串服务名、`DISCLAIMER_VERSION = "2"`。
+- `packaging/FastETS.spec` 去掉 matplotlib / reportlab / fontTools 的 hiddenimports 与 mpl 字体裁剪；ffmpeg 单份打包（`imageio_ffmpeg` 排除，改走 `fastets/bin`）保留。
+- `style.css` 与 `index.html` 回到 1.0.12 的界面结构（除改名外无差异）；`app.js` 的 `PAGE_TITLES` 去掉 `handwrite`。
+- 2.0.0 此前未发布过，公开的更新日志（`RELEASE_NOTES.md`）只记改名，不记手写功能的加入与移除。
+- 上文 2026-12-14 / 2026-12-15 两节是手写工作台存在时期的记录，留作历史。
+
 ## 2026-12-15 · 单遍采集、自动随机与缺字合成
 
 - 采集从「每字写 3 遍」改成**每字写一遍**（`variantTarget=1`，界面不再有遍数输入）。让同一个字长得不一样改由排版时的随机变换提供：旋转、缩放、位置抖动，加上笔画级 wobble（8 个桶的弹性形变）。为了「不一样」让人把同一个字写三遍太累，写一遍 + 渲染时随机是同类工具（Calligraphr、MarkdownToHandwrite 的两层扰动）的通行做法。
